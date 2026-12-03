@@ -21,9 +21,38 @@ internal static class NativeMethods
 
     public const uint SWP_NOSIZE = 0x0001;
     public const uint SWP_NOMOVE = 0x0002;
+    public const uint SWP_NOZORDER = 0x0004;
     public const uint SWP_NOACTIVATE = 0x0010;
-    public const uint SWP_SHOWWINDOW = 0x0040;
     public const uint SWP_FRAMECHANGED = 0x0020;
+    public const uint SWP_SHOWWINDOW = 0x0040;
+    public const uint SWP_NOOWNERZORDER = 0x0200;
+
+    // 系统菜单生命周期事件：菜单弹出/关闭时立即让位，避免胶囊压住任务栏右键菜单
+    public const int EVENT_SYSTEM_MENUSTART = 0x0004;
+    public const int EVENT_SYSTEM_MENUEND = 0x0005;
+    public const uint WINEVENT_OUTOFCONTEXT = 0x0000;
+
+    public delegate void WinEventDelegate(IntPtr hook, int eventType, IntPtr window, int idObject, int idChild, uint threadId, uint time);
+
+    public delegate bool EnumWindowsProc(IntPtr window, IntPtr param);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr SetWinEventHook(int eventMin, int eventMax, IntPtr module, WinEventDelegate callback, uint processId, uint threadId, uint flags);
+
+    [DllImport("user32.dll")]
+    public static extern bool UnhookWinEvent(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr param);
+
+    // 沿 z 序向上/向下遍历顶层窗口，用于判断胶囊是否真的浮在任务栏（或某个浮层）之上
+    public const uint GW_HWNDPREV = 3;
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetWindow(IntPtr hWnd, uint command);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X; public int Y; }
